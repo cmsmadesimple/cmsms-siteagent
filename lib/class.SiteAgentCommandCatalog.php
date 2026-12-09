@@ -14,6 +14,9 @@ final class SiteAgentCommandCatalog
     const READ_WORDS = ['list','get','info','scan','show','status','verify','about','check','view','search','find','read'];
     const WRITE_WORDS = ['delete','remove','del','create','add','edit','set','update','import','install','uninstall','upgrade','activate','deactivate','clear','run','save','send','write','generate','dump','export','reset','move','copy','rename','publish','approve','up','down','password','user'];
 
+    /** cmscli built-ins that SiteAgent neither exposes nor ports. Their names stay reserved so a module cannot claim them, with or without the cmscli package. */
+    const CMSCLI_OTHER = ['cmsms-download','content-create','content-delete','content-edit','content-get','content-list','db-import','db-reset','module-install-xml','module-package-xml','module-pref-get','module-pref-set','module-purge'];
+
     public static function readOnly($name)
     {
         $words = explode('-',(string)$name);
@@ -36,14 +39,15 @@ final class SiteAgentCommandCatalog
 
     public static function read(&$objects = null, $uid = null)
     {
-        $runtime = SiteAgentCliRuntime::ensure();
+        SiteAgentCliRuntime::ensure();
         $result = [];
         $unavailable = [];
         $app = new SiteAgentCliApp();
-        $reserved = array_merge(array_keys(SiteAgentCli::BUILTINS),array_keys(SiteAgentDeployment::PERMISSIONS),['module_commands']);
-        if ($runtime === 'phar') {
-            // CMSCLI loads its built-ins from this directory before consulting module providers.
-            $directory=dirname((new ReflectionClass(\CMSMS\CLI\App::class))->getFileName()).'/Commands';
+        $reserved = array_merge(array_keys(SiteAgentCli::BUILTINS),array_keys(SiteAgentDeployment::PERMISSIONS),['module_commands'],self::CMSCLI_OTHER);
+        // Built-ins come from the real cmscli package when it is loaded, otherwise from the copy in lib/cliport.
+        // Only the commands SiteAgent can run are listed, so the rows are the same either way.
+        try {
+            $directory=SiteAgentCliRuntime::commandsDirectory();
             $builtins=SiteAgentCli::builtins();
             foreach (new DirectoryIterator($directory) as $file) {
                 if ($file->isDot() || $file->getExtension()!=='php') continue;
@@ -51,19 +55,23 @@ final class SiteAgentCommandCatalog
                 require_once $file->getPathname();
                 if (!is_subclass_of($class, \CMSMS\CLI\GetOptExt\Command::class)) continue;
                 $cmd=new $class($app);
+                $reserved[]=$cmd->getName();
+                if (!isset($builtins[$cmd->getName()])) continue;
                 $row=self::describe($cmd);
-                $row['exposed']=isset($builtins[$cmd->getName()]);
-                $row['permission']=$builtins[$cmd->getName()][0] ?? '';
+                $row['exposed']=true;
+                $row['permission']=$builtins[$cmd->getName()][0];
                 $row['destructive']=false;
                 $row['readonly']=self::readOnly($cmd->getName());
                 $row['source']='cmscli';
                 $result['CMSCLI'][]=$row;
-                $reserved[]=$cmd->getName();
                 if (is_array($objects)) $objects['CMSCLI'][$cmd->getName()]=$cmd;
             }
+            if (empty($result['CMSCLI'])) throw new RuntimeException('No built-in commands found');
             usort($result['CMSCLI'],function($a,$b){return strcmp($a['name'],$b['name']);});
-        } else {
+        } catch (Throwable $e) {
+            unset($result['CMSCLI']);
             $unavailable[]='CMSCLI';
+            audit('','SiteAgent','Command discovery failed for CMSCLI: '.get_class($e));
         }
         // The same discovery cmscli performs: modules that declare the 'clicommands' capability and supply get_cli_commands().
         $active = cmsms()->GetDb()->GetCol('SELECT module_name FROM '.CMS_DB_PREFIX.'modules WHERE active=1');

@@ -25,6 +25,20 @@ final class SiteAgentCliRuntime
         return $kind;
     }
 
+    /** Directory of the cmscli built-in command classes: the real package when loaded, otherwise the ported copy. */
+    public static function commandsDirectory()
+    {
+        return self::real() ? dirname((new ReflectionClass('CMSMS\CLI\App'))->getFileName()).'/Commands' : __DIR__.'/cliport/CMSMS/CLI/Commands';
+    }
+
+    /** Path of the `about` text that belongs to the command's package. */
+    public static function aboutFile($cmd)
+    {
+        $file = (new ReflectionClass($cmd))->getFileName();
+        if ($file !== false && realpath(dirname($file)) === realpath(__DIR__.'/cliport/CMSMS/CLI/Commands')) return __DIR__.'/cliport/doc/about.txt';
+        return dirname($file, 3).'/doc/about.txt';
+    }
+
     private static function real()
     {
         if (!class_exists('CMSMS\CLI\App')) return false;

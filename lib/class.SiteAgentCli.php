@@ -182,8 +182,7 @@ final class SiteAgentCli
             throw new DomainException('Invalid CMSMS module name');
         }
         if ($name === 'about') {
-            $directory = dirname((new ReflectionClass($cmd))->getFileName(), 3);
-            $text = file_get_contents($directory.'/doc/about.txt');
+            $text = file_get_contents(SiteAgentCliRuntime::aboutFile($cmd));
             if ($text === false) throw new DomainException('CMSCLI help is unavailable');
             return ['value'=>trim($text)];
         }

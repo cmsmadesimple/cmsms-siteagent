@@ -10,7 +10,7 @@ SiteAgent hosts an HTTP MCP endpoint (`/siteagent/mcp`, Streamable HTTP) inside 
 
 - Native tools for pages, settings and `module_commands`.
 - CLI commands discovered from installed sibling modules, run through a PHP port of the cmscli runtime. cmscli does not need to be installed.
-- The cmscli built-in commands (only when the cmscli package is present).
+- The cmscli built-in commands that SiteAgent exposes. They ship in `lib/cliport`, so cmscli is not needed.
 
 An admin decides which commands are exposed by ticking them on the MCP commands tab.
 
@@ -35,7 +35,7 @@ Requirements: HTTPS, Apache mod_rewrite, PHP sodium, CMSMS 2.2.24 or later, a wo
 | `lib/class.SiteAgentPages.php`, `CmscliPageOperations.php` | Page operations. |
 | `lib/class.SiteAgentDeployment.php` | Operation-ID based commands (design, GCB, stylesheet, template, UDT, event). Reads `lib/deployment-operations.php`. |
 | `lib/class.SiteAgentDatabaseBackup.php` | `db-dump` (runs `mysqldump` through `proc_open` with an argument array, no shell). |
-| `lib/cliport/` | Ported cmscli runtime. See below. |
+| `lib/cliport/` | Ported cmscli runtime and the exposed built-in commands (`CMSMS/CLI/Commands`, `doc/about.txt`). See below. |
 | `templates/` | `defaultadmin.tpl`, `admin_tab_connection.tpl`, `admin_tab_commands.tpl`, `consent.tpl`. |
 | `assets/` | `consent.css` and images. The consent page is deliberately custom styled. |
 | `lang/en_US.php` | All strings. Only English exists. |
@@ -75,7 +75,7 @@ Stored in the module preference `mcp_command_selection` (JSON list of keys, via 
 
 `SiteAgentSelection::saved()` returns `null` when nothing is saved. In that state native tools stay on and discovered commands are off. Saving an empty list disables everything.
 
-Defaults at install: `method.install.php` writes the selection when it is empty. It contains all native `tool/...` keys plus the core CMSCLI commands named in `SiteAgentSelection::DEFAULT_COMMANDS`: `about`, `site-info`, `module-list`, `template-list`, `stylesheet-list`, `design-list`. Commands from other modules are never defaults, because those modules may not be installed. Only built-in commands that were actually discovered are added (so none if the cmscli package is absent). If discovery fails at install, the selection stays unset. Upgrades and existing installs are not touched. Known weakness: the native tool keys come from `SiteAgentTools::available()`, so they depend on the installing user's permissions.
+Defaults at install: `method.install.php` writes the selection when it is empty. It contains all native `tool/...` keys plus the core CMSCLI commands named in `SiteAgentSelection::DEFAULT_COMMANDS`: `about`, `site-info`, `module-list`, `template-list`, `stylesheet-list`, `design-list`. Commands from other modules are never defaults, because those modules may not be installed. Only built-in commands that were actually discovered are added. If discovery fails at install, the selection stays unset. Upgrades and existing installs are not touched. Known weakness: the native tool keys come from `SiteAgentTools::available()`, so they depend on the installing user's permissions.
 
 Admin tab hints (display only, never an authorization decision):
 
@@ -92,12 +92,15 @@ There is one set of page tools: the native pages_* tools (pages_list, pages_read
 
 `SiteAgentCommandCatalog::read()` uses `ModuleOperations::get_modules_with_capability('clicommands')`, keeps active modules, and calls each module's `get_cli_commands($app)`. It reads names, options and operands from the command objects. A command name must match `^[a-z][a-z0-9-]{0,63}$`, must not collide with a reserved or built-in name, and the first module to claim a name wins (duplicates are written to the CMSMS audit log).
 
-`lib/cliport` is a copy of the cmscli runtime so this works without the phar:
+The CMSCLI group is read from `SiteAgentCliRuntime::commandsDirectory()`: the real package's `Commands` directory when `cmscli.phar` is loaded, otherwise `lib/cliport/CMSMS/CLI/Commands`. Only commands in `SiteAgentCli::builtins()` become rows, so the rows are identical in both modes. The built-ins are loaded only by catalog reads, not on module load. `lib/cliport` is a copy of the cmscli runtime so this works without the phar:
 
 - `GetOpt/`: ulrichsg/getopt-php v4.0.4 (MIT). `GetOpt.php` was split into a trait, `GetOptArrayAccess.php`, to avoid a large-file finding. `Help.php` no longer calls `tput`.
 - `CMSMS/CLI/`: cmscli source (GPL-2.0-or-later), unchanged except `App.php` (CLI-only methods removed).
-- Not copied: cmscli built-in commands, the help template and `Utils.php`. The CMSCLI built-ins therefore need the real cmscli package.
+- `CMSMS/CLI/Commands/`: the 63 cmscli built-ins that SiteAgent can run (keys of `SiteAgentCli::BUILTINS` plus `SiteAgentDeployment::PERMISSIONS`), GPL-2.0-or-later, headers kept. Each web-request adaptation carries a `SiteAgent:` comment and is listed in `lib/cliport/README.txt`: no file output, no stdin, no URL probe, `db-dump` and `template-file-*` `handle()` disabled (SiteAgentDatabaseBackup and SiteAgentDeployment do that work), `about` reads `doc/about.txt`.
+- Not copied: the other 13 built-ins (`content-*`, `db-import`, `db-reset`, `cmsms-download`, `module-purge`, `module-pref-*`, `module-install-xml`, `module-package-xml`), the help template and `Utils.php`. Their names stay reserved (`SiteAgentCommandCatalog::CMSCLI_OTHER`). If a new name is added to `BUILTINS` or `PERMISSIONS`, port its file too, or the catalog silently omits it. The isolated discovery test fails in that case.
 - `autoload.php` loads the `GetOpt\` and `CMSMS\CLI\` namespaces from this folder.
+
+The `about` text comes from `SiteAgentCliRuntime::aboutFile()`.
 
 A sibling command that needs cmscli features the port does not provide fails inside a try and is listed as unavailable.
 
@@ -154,7 +157,7 @@ ModuleChecker (run from the site root, `php8.3` is required):
 cd /home/pixelsolutions/sites/cmsmadesimple.local && php8.3 modules/cmscli/cmscli.phar --nopermcheck mcheck-scan SiteAgent
 ```
 
-Last scan: 86/100, FAIL, 1 HIGH and 3 MED. The remaining findings are accepted exceptions: `proc_open` in `class.SiteAgentDatabaseBackup.php` (argument array, no shell), hidden `mcp/.htaccess`, and raw `$_POST`/`$_GET` in `SiteAgent.module.php` and `action.oauth.php` (the OAuth and MCP endpoints read the raw request). The score was not re-run after the install defaults, destructive icon and `audit()` changes.
+Last scan (after the ported built-ins): see the findings below. Before: 86/100 was recorded earlier, and a re-run showed `missing_required_metadata` (GetName) and `moduleinfo_mincms_mismatch` too. The ported built-ins add findings in `lib/cliport/CMSMS/CLI/Commands` (external_service for `ModuleInstall` and `CmsmsLatestVersion`, db_query_in_loop, empty_catch, deep_nesting, adminlog table, generic preference key); they are cmscli code kept unchanged on purpose. Accepted exceptions from before: `proc_open` in `class.SiteAgentDatabaseBackup.php` (argument array, no shell), hidden `mcp/.htaccess`, and raw `$_POST`/`$_GET` in `SiteAgent.module.php` and `action.oauth.php` (the OAuth and MCP endpoints read the raw request). The score was not re-run after the install defaults, destructive icon and `audit()` changes.
 
 ## Working notes
 

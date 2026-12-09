@@ -1,0 +1,70 @@
+About cmscli
+------------
+This utility allows performing a variety of tasks to administer a CMS Made Simple web site/application from the linux/unix command line.
+
+
+Installing
+----------
+This script is distributed as a binary php-archive (phar).  It must be transferred in binary format.
+The ideal location for this script is somewhere within your PATH.  i.e: ${HOME}/bin or within a bin directory underneath your CMSMS root.
+It also should be given execute permission to allow for direct execution.
+
+For example these commands copy the cmscli.phar file to a file named cmscli inside your home directory.  And then gives gives it execute permission.
+	cp cmscli.phar ~/cmscli
+        chmod +x ~/cmscli
+
+Then you can execute the program with
+    	~/cmscli
+
+
+Usage
+-----
+To list the available commands and to get basic usage information; type:
+    ~/cmscli --help
+
+To get help about a specific command, type:
+    ~/cmscli <command> --help
+i.e.:
+    ~/cmscli user-activate --help
+
+This utility is capable of talking with your CMSMS installation and detecting commands that may be provided by installed and available modules.  Therefore, the list of available commands is dynamic based on the installation that you are using the utility on.
+
+For most operations this utility must be able to find a CMSMS installation on which to operate.  If one is not found in the current directory then you can specify the location of a CMSMS installation with the -dir parameter.  i.e.:
+    ~/cmscli --dir public_html/cmsms
+
+
+Permissions
+-----------
+By default this utility requires to run as the user who owns the CMSMS directory.  This is to ensure that files created during the process have the correct permission so that CMSMS can continue to operate properly.  There is an argument to override this, but it is not recommended.
+
+
+Output and Input
+-----------------
+This script is designed to allow for automation.  It has no interactive console functionality.  Given commands, options, and operands this utility performs an operation, and may output some result to standard out.
+
+From time to time interaction with CMSMS may generate undesired terminal output to standard error (stderr).  It is recommended that you always direct stderr to /dev/null when executing commands to ensure clean output.  i.e:
+    ~/cmscli user-activate --help 2>/dev/null
+
+
+Exit Codes
+----------
+An exit code of 0 indicates success, and any other exit code indicates an error.  The value of the exit code may be specific to the command executed, and you may want to look at the help for specific commands to detect if there is any special meaning to a non-0 exit code.
+
+
+Compatibility
+-------------
+This utility can interact with many different versions of CMSMS starting with 2.2 and beyond.  However, in CMSMS 2.2.x some errors will be output related to CmsJobManager.  These can be safeely ignored.   You can hide these errors (and any error output) by redirecting standard error to null.  i.e.:
+    ~/cmscli user-activate Admin 2>/dev/null
+
+
+Copyright and License
+---------------------
+Copyright (c) 2017, Robert Campbell <calguy1000@cmsmadesimple.org"> and the CMSMS Dev team. All Rights Are Reserved.</p>
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with this program; if not, write to the Free Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA Or read it at: http://www.gnu.org/licenses/licenses.html#GPL
+
+Authors:
+--------
+Robert Campbell <calguy1000@cmsmadesimple.org>

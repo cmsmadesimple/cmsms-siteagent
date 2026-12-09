@@ -90,8 +90,28 @@ setup();
 // (a) discovery only reports installed, active modules; nothing for the rest.
 $result=SiteAgentCommandCatalog::read();
 $found=array_keys((array)$result['modules']);
-ok($found===['AlphaMod','BetaMod'],'only installed and active providers: '.implode(',',$found));
-ok(in_array('ThrowMod',$result['unavailable'],true) && in_array('CMSCLI',$result['unavailable'],true),'failing provider and missing cmscli reported');
+ok($found===['AlphaMod','BetaMod','CMSCLI'],'only installed and active providers plus the built-ins: '.implode(',',$found));
+ok(in_array('ThrowMod',$result['unavailable'],true) && !in_array('CMSCLI',$result['unavailable'],true),'failing provider reported, built-ins available without the cmscli package');
+// (a2) without the phar, the CMSCLI group lists exactly the exposed built-ins, each with an argument layout and its permission.
+$expectedNames=array_keys(SiteAgentCli::builtins());
+sort($expectedNames,SORT_STRING);
+ok(names($result,'CMSCLI')===$expectedNames,'CMSCLI group is the exposed built-ins');
+foreach ($result['modules']->CMSCLI as $r) {
+    ok($r['exposed']===true && $r['source']==='cmscli' && $r['permission']!=='' && $r['description']!=='','built-in row '.$r['name']);
+}
+$objects=[];
+SiteAgentCommandCatalog::read($objects);
+foreach ($objects['CMSCLI'] as $n=>$cmd) ok(SiteAgentCli::layout($cmd)!==null,'argument layout for '.$n);
+ok(count($objects['CMSCLI'])===count($expectedNames),'every exposed built-in has a command object');
+foreach (['content-list','content-delete','db-reset','db-import','cmsms-download','module-purge'] as $n) ok(rowOf($result,'CMSCLI',$n)===null,'not exposed: '.$n);
+foreach (['site-info','module-list','db-dump','config-set','about'] as $n) ok(rowOf($result,'CMSCLI',$n)!==null,'listed: '.$n);
+ok(is_file(SiteAgentCliRuntime::aboutFile($objects['CMSCLI']['about'])),'about text ships with the port');
+// (a3) the ported command files hold no phar or CLI-only code.
+foreach (new DirectoryIterator(__DIR__.'/../lib/cliport/CMSMS/CLI/Commands') as $file) {
+    if ($file->isDot()) continue;
+    $text=file_get_contents($file->getPathname());
+    ok(!preg_match('/\bSTDIN\b|php:\/\/stdin|\bPhar\b|phar:\/\/|\bexit\b|\bdie\b|\bpassthru\s*\(|\bshell_exec\s*\(|\bexec\s*\(|\bproc_open\s*\(|\bpopen\s*\(|\bposix_|\btput\b|\breadline\b|\$_SERVER\[.SCRIPT_FILENAME/',$text),'no CLI-only code in '.$file->getFilename());
+}
 // (b) options and operands come from the command objects.
 $row=rowOf($result,'AlphaMod','item-edit');
 ok($row['exposed']===true && $row['source']==='AlphaMod' && $row['description']==='Sample command item-edit','row basics');
@@ -177,7 +197,7 @@ select(['run/AlphaMod/item-edit']);
 $inv=SiteAgentSelection::inventory(SiteAgentCommandCatalog::read(),SiteAgentSelection::saved(),1);
 ok(array_keys((array)$inv['modules'])===['AlphaMod'] && names($inv,'AlphaMod')===['item-edit'],'inventory shows ticked commands only');
 $GLOBALS['pref']='';
-ok((array)SiteAgentSelection::inventory(SiteAgentCommandCatalog::read(),null,1)['modules']===[],'inventory empty before any selection');
+ok(array_diff(array_keys((array)SiteAgentSelection::inventory(SiteAgentCommandCatalog::read(),null,1)['modules']),['CMSCLI'])===[],'inventory has no discovered module commands before any selection');
 ok(SiteAgentSelection::allows('run/AlphaMod/item-edit')===false,'allows() is false when nothing saved');
 
 // (j) ported class signatures match cmscli and getopt-php (guards against accidental edits).
