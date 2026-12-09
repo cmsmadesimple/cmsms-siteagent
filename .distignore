@@ -3,3 +3,5 @@
 tests
 client
 releases
+.git
+.gitignore
