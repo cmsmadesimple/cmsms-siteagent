@@ -34,13 +34,21 @@ final class SiteAgentOAuth
         return 'siteagent-native-'.hash('sha256',self::root().'|'.$parts[1].'|'.$parts[3]);
     }
 
+    public static function registeredClient($redirect)
+    {
+        if ($redirect === 'https://chatgpt.com/connector_platform_oauth_redirect') {
+            return 'siteagent-chatgpt';
+        }
+        return self::nativeClient($redirect);
+    }
+
     public static function request($args)
     {
         $redirect = $args['redirect_uri'] ?? '';
-        $native = self::nativeClient($redirect);
+        $registered = self::registeredClient($redirect);
         $legacy = ($args['client_id'] ?? '') === self::CLIENT && is_string($redirect) &&
             preg_match('~/callback(?:/spLV9c6nNwy7)?$~D',$redirect);
-        if (!$native || (!$legacy && ($args['client_id'] ?? '') !== $native) ||
+        if (!$registered || (!$legacy && ($args['client_id'] ?? '') !== $registered) ||
             ($args['response_type'] ?? '') !== 'code' ||
             ($args['code_challenge_method'] ?? '') !== 'S256' ||
             ($args['resource'] ?? '') !== self::root().'/siteagent/mcp' ||
@@ -73,7 +81,7 @@ final class SiteAgentOAuth
             'request'=>$request, 'version'=>2, 'duration'=>$duration,
         ]));
         self::cookie(null);
-        return $request['redirect_uri'].'?'.http_build_query(['code'=>$code,'state'=>$request['state'] ?? '']);
+        return $request['redirect_uri'].'?'.http_build_query(['iss'=>self::root().'/siteagent','code'=>$code,'state'=>$request['state'] ?? '']);
     }
 
     public static function exchange($args)

@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($params['siteagent_nonce'], $
         hash_equals(hash('sha256',json_encode($pending)),(string)($params['request_digest'] ?? ''))) {
         if (isset($params['cancel_oauth'])) {
             SiteAgentOAuth::cookie(null);
-            $callback = $pending['redirect_uri'].'?'.http_build_query(['error'=>'access_denied','state'=>$pending['state'] ?? '']);
+            $callback = $pending['redirect_uri'].'?'.http_build_query(['iss'=>SiteAgentOAuth::root().'/siteagent','error'=>'access_denied','state'=>$pending['state'] ?? '']);
             $message = $this->Lang('connection_canceled');
         } elseif ($duration === null) {
             $this->SetError($this->Lang('err_hours',SiteAgentOAuth::MAX_HOURS));

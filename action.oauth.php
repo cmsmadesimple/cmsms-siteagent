@@ -18,11 +18,12 @@ if (in_array($endpoint, ['/siteagent/resource','/.well-known/oauth-protected-res
         'registration_endpoint'=>$root.'/siteagent/register',
         'token_endpoint'=>$root.'/siteagent/token','response_types_supported'=>['code'],
         'grant_types_supported'=>['authorization_code'],'code_challenge_methods_supported'=>['S256'],
+        'authorization_response_iss_parameter_supported'=>true,
         'token_endpoint_auth_methods_supported'=>['none']];
 } elseif ($endpoint === '/siteagent/register' && $method === 'POST') {
     $client = json_decode(file_get_contents('php://input',false,null,0,8193),true);
     $redirects = $client['redirect_uris'] ?? null;
-    $id = is_array($redirects) && count($redirects) === 1 ? SiteAgentOAuth::nativeClient($redirects[0] ?? null) : null;
+    $id = is_array($redirects) && count($redirects) === 1 ? SiteAgentOAuth::registeredClient($redirects[0] ?? null) : null;
     if (!$id || ($client['token_endpoint_auth_method'] ?? 'none') !== 'none') {
         http_response_code(400);
         $out = ['error'=>'invalid_client_metadata'];
