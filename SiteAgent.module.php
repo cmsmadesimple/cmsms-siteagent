@@ -9,6 +9,7 @@ class SiteAgent extends CMSModule
     const CONNECT = 'Use SiteAgent';
     const MANAGE = 'Manage SiteAgent Commands';
 
+    public function GetName() { return 'SiteAgent'; }
     public function GetAuthor() { return 'Pixel Solutions'; }
     public function GetAuthorEmail() { return 'info@pixelsolutions.biz'; }
     public function IsPluginModule() { return false; }
