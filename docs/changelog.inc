@@ -1,3 +1,8 @@
+<h4>Version 0.3.1</h4>
+<ul>
+    <li>Fixed pages_delete. It was routed to the page rename path, reported success and left the page in place.</li>
+    <li>gcb-get and template-export now work for users with the Modify Templates permission, not only for the template owner.</li>
+</ul>
 <h4>Version 0.3.0</h4>
 <ul>
     <li>Commands from other installed, active modules are discovered automatically and listed under the module name. They stay off until an administrator ticks them, and the selection is checked on every call.</li>
