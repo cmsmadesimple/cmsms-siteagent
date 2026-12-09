@@ -75,7 +75,7 @@ final class SiteAgentTools
             $objects=[];
             return ['value'=>SiteAgentSelection::inventory(SiteAgentCommandCatalog::read($objects,$this->uid),SiteAgentSelection::saved(),$this->uid)];
         }
-        if (in_array($name,['pages_list','pages_create','pages_read','pages_edit'],true)) {
+        if (in_array($name,['pages_list','pages_create','pages_read','pages_edit','pages_delete'],true)) {
             return (new SiteAgentPages($this->uid))->call($name,$args,$catalog[$name]['inputSchema']);
         }
         $keys = $catalog[$name]['inputSchema']['required'];
