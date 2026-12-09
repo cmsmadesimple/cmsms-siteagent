@@ -1,0 +1,71 @@
+.sa-consent {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: min(78vh, 880px);
+  padding: clamp(24px, 5vw, 72px) 12px;
+  color: #f3f6f7;
+  font: 400 16px/1.5 Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
+.sa-consent *, .sa-consent *::before, .sa-consent *::after { box-sizing: border-box; }
+.sa-consent .sa-dialog {
+  width: min(100%, 496px);
+  overflow: hidden;
+  border: 1px solid #39474a;
+  border-radius: 20px;
+  background: #1b2329;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 23%);
+}
+.sa-consent .sa-heading {
+  padding: 34px clamp(20px, 5vw, 40px) 26px;
+  text-align: center;
+  background: linear-gradient(155deg, #253330, #1d272c 72%);
+  border-bottom: 1px solid #394447;
+}
+.sa-consent .sa-pair { display: flex; align-items: flex-start; justify-content: center; margin: 0 auto 23px; }
+.sa-consent figure { display: grid; justify-items: center; width: 106px; margin: 0; }
+.sa-consent .sa-logo { display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; border-radius: 17px; }
+.sa-consent .sa-cms { background: #f7faf9; }
+.sa-consent .sa-agent { background: #4438a8; }
+.sa-consent .sa-logo img { display: block; object-fit: contain; border: 0; }
+.sa-consent figcaption { margin-top: 9px; color: #d6e0df; font: 600 12px/1.4 Inter, system-ui, sans-serif; }
+.sa-consent .sa-connection { width: clamp(28px, 8vw, 66px); position: relative; display: grid; place-items: center; height: 60px; }
+.sa-consent .sa-connection::before { content: ''; position: absolute; inset: 50% -11px auto; border-top: 1px dashed #647873; }
+.sa-consent .sa-connection span { position: relative; background: #263d35; color: #a3edb9; border: 1px solid #476453; border-radius: 50%; width: 29px; height: 29px; font: 18px/25px system-ui, sans-serif; }
+.sa-consent .sa-heading h2 { margin: 0; padding: 0; color: #f5f8f6; font: 650 clamp(25px, 4vw, 32px)/1.18 Inter, system-ui, sans-serif; letter-spacing: -.035em; }
+.sa-consent .sa-heading p { max-width: 360px; margin: 12px auto 0; color: #c2cecc; font: inherit; overflow-wrap: anywhere; }
+.sa-consent .sa-heading strong { color: #eff6f2; font-weight: 600; }
+.sa-consent .sa-body { padding: 0 clamp(20px, 5vw, 34px) 28px; }
+.sa-consent .sa-permissions { margin: 0; padding: 0; }
+.sa-consent .sa-permissions > div { position: relative; padding: 20px 0 20px 36px; border-bottom: 1px solid #364247; }
+.sa-consent .sa-permissions dt { margin: 0; color: #eff4f4; font: 650 15px/1.4 Inter, system-ui, sans-serif; }
+.sa-consent .sa-permissions dd { margin: 4px 0 0; color: #bbc7cb; font: 400 14px/1.5 Inter, system-ui, sans-serif; }
+.sa-consent .sa-glyph { position: absolute; left: 1px; top: 23px; width: 18px; height: 18px; color: #9dc6b7; }
+.sa-consent .sa-clock { border-radius: 50%; border: 1.5px solid; }
+.sa-consent .sa-clock::before { content: ''; position: absolute; left: 7px; top: 3px; width: 5px; height: 6px; border-left: 1.5px solid; border-bottom: 1.5px solid; }
+.sa-consent .sa-sliders { top: 25px; height: 10px; border-block: 1.5px solid; }
+.sa-consent .sa-sliders::before, .sa-consent .sa-sliders::after { content: ''; position: absolute; width: 5px; height: 5px; background: #1b2329; border: 1.5px solid; border-radius: 50%; }
+.sa-consent .sa-sliders::before { left: 2px; top: -3px; }
+.sa-consent .sa-sliders::after { right: 2px; bottom: -3px; }
+.sa-consent .sa-actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; margin: 23px 0 0; padding: 0; }
+.sa-consent .sa-actions > .hidden { display: none; }
+.sa-consent .sa-actions button { min-height: 44px; margin: 0; padding: 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font: 650 15px/1.4 Inter, system-ui, sans-serif; text-shadow: none; }
+.sa-consent .sa-actions .sa-cancel { background: #283239; border-color: #455159; color: #e2e8eb; }
+.sa-consent .sa-actions .sa-cancel:hover { background: #344149; }
+.sa-consent .sa-actions .sa-connect { background: #91e3ae; color: #102b1b; }
+.sa-consent .sa-actions .sa-connect:hover { background: #aaf0c1; }
+.sa-consent #sa-hours {
+  color-scheme: light;
+  color: #172127;
+  background: #f7faf9;
+  caret-color: #172127;
+  border: 1px solid #879995;
+  border-radius: 6px;
+  width: 7em;
+  max-width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+}
+.sa-consent #sa-hours:focus-visible { outline: 3px solid #b1ddff; outline-offset: 3px; }
+.sa-consent .sa-actions button:focus-visible { outline: 3px solid #b1ddff; outline-offset: 3px; }

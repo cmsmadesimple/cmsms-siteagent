@@ -1,0 +1,5 @@
+# Local agent task folders and generated releases
+.agents/
+releases/
+tests/__pycache__/
+*.pyc

@@ -1,0 +1,51 @@
+<?php
+#--------------------------------------------------
+# See LICENSE for full license information.
+#--------------------------------------------------
+if (!defined('CMS_VERSION')) exit;
+$root = SiteAgentOAuth::root();
+$path = parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+$base = rtrim(parse_url($root,PHP_URL_PATH) ?? '', '/');
+$endpoint = substr($path,strlen($base));
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('Content-Type: application/json');
+$method = $_SERVER['REQUEST_METHOD'];
+if (in_array($endpoint, ['/siteagent/resource','/.well-known/oauth-protected-resource/siteagent/mcp'], true) && $method === 'GET') {
+    $out = ['resource'=>$root.'/siteagent/mcp','authorization_servers'=>[$root.'/siteagent']];
+} elseif ($endpoint === '/.well-known/oauth-authorization-server/siteagent' && $method === 'GET') {
+    $out = ['issuer'=>$root.'/siteagent','authorization_endpoint'=>$root.'/siteagent/authorize',
+        'registration_endpoint'=>$root.'/siteagent/register',
+        'token_endpoint'=>$root.'/siteagent/token','response_types_supported'=>['code'],
+        'grant_types_supported'=>['authorization_code'],'code_challenge_methods_supported'=>['S256'],
+        'token_endpoint_auth_methods_supported'=>['none']];
+} elseif ($endpoint === '/siteagent/register' && $method === 'POST') {
+    $client = json_decode(file_get_contents('php://input',false,null,0,8193),true);
+    $redirects = $client['redirect_uris'] ?? null;
+    $id = is_array($redirects) && count($redirects) === 1 ? SiteAgentOAuth::nativeClient($redirects[0] ?? null) : null;
+    if (!$id || ($client['token_endpoint_auth_method'] ?? 'none') !== 'none') {
+        http_response_code(400);
+        $out = ['error'=>'invalid_client_metadata'];
+    } else {
+        http_response_code(201);
+        $out = ['client_id'=>$id,'redirect_uris'=>$redirects,'token_endpoint_auth_method'=>'none',
+            'grant_types'=>['authorization_code'],'response_types'=>['code']];
+    }
+} elseif ($endpoint === '/siteagent/authorize' && $method === 'GET') {
+    $request = SiteAgentOAuth::request($_GET);
+    if ($request) {
+        SiteAgentOAuth::cookie($request);
+        $admin = rtrim(cmsms()->GetConfig()['admin_url'],'/');
+        $returnTo = $admin.'/moduleinterface.php?mact=SiteAgent,m1_,defaultadmin,0';
+        $_SESSION['login_redirect_to'] = $returnTo;
+        header('Location: '.$returnTo, true, 303);
+        exit;
+    }
+    http_response_code(400);
+    $out = ['error'=>'invalid_request'];
+} elseif ($endpoint === '/siteagent/token' && $method === 'POST') {
+    $out = ($_POST['grant_type'] ?? '') === 'authorization_code' ? SiteAgentOAuth::exchange($_POST) : null;
+    if (!$out) { http_response_code(400); $out = ['error'=>'invalid_grant']; }
+} else { http_response_code(404); $out = ['error'=>'invalid_request']; }
+echo json_encode($out);
+exit;

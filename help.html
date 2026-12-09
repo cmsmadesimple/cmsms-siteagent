@@ -1,0 +1,90 @@
+<h3>Access and group permissions</h3>
+<p>In CMSMS Group Permissions, grant <strong>Use SiteAgent</strong> to groups allowed to connect. Grant <strong>Manage SiteAgent Commands</strong> to groups responsible for the site-wide command selection. Assign both permissions when a group needs both roles. Review group assignments after upgrading from 0.1.0.</p>
+
+<h3>Choose commands</h3>
+<p>Open Site Admin &gt; Site Agent &gt; MCP commands, select commands by subject and save. Commands found in other installed, active modules are listed under the module name and stay off until you tick them. Your tick decides whether an agent can run such a command, and it is checked on every call. Built-in CMSCLI commands and page tools also require the connected account's current CMSMS permissions.</p>
+
+<h3>How command discovery works</h3>
+<p>SiteAgent scans the installed, active modules that offer CLI commands (the <code>clicommands</code> capability) and reads each command's name, arguments and options from the command classes themselves. It uses a built-in PHP port of the cmscli command runtime, so the cmscli module and its phar are not needed for these commands.</p>
+<ul>
+<li>Each module appears under its own name. No module is treated specially.</li>
+<li>A module that is not installed or not active offers nothing.</li>
+<li>Commands that look destructive, such as names containing delete or remove, are marked in the list.</li>
+<li>Nothing is exposed until you select it. Saving an empty selection disables all tools.</li>
+<li>The built-in CMSCLI commands (maintenance, cache, configuration reads and similar) still need the cmscli package. Without it only the commands from other modules and SiteAgent's own page tools are available.</li>
+</ul>
+
+<h3>Connect a client</h3>
+<p>Use the HTTPS endpoint shown on the Connection tab with Streamable HTTP and OAuth. Start authentication from the client, sign in to CMSMS, choose a duration in hours and approve. Then ask the client to list accessible pages. The sections below cover the common clients.</p>
+
+<h4>Codex app</h4>
+<p>Add SiteAgent as a custom MCP server.</p>
+<ol>
+<li>In Codex, open the MCP server settings and choose <strong>Add custom MCP server</strong>.</li>
+<li>Fill in the form:
+<ul>
+<li><strong>Name:</strong> <code>SiteAgent</code>. The icon and description are optional.</li>
+<li><strong>Connection:</strong> choose <strong>Server URL</strong> and enter the endpoint, for example <code>https://your-site.example/siteagent/mcp</code>. Use <strong>Tunnel</strong> only when the site is on a local machine that Codex cannot reach directly.</li>
+<li><strong>Authentication:</strong> keep <strong>OAuth</strong>. Leave <strong>Advanced OAuth settings</strong> unchanged so Codex registers itself and sends no scopes.</li>
+</ul></li>
+<li>Read the risk notice, tick <strong>I understand and want to continue</strong> and click <strong>Create as a plugin</strong>.</li>
+<li>Codex starts the sign-in and opens a browser. Sign in to CMSMS, choose the duration in hours and approve. Site Admin &gt; Site Agent then shows the connection and its expiry.</li>
+<li>Ask Codex to list the Site Agent tools or your pages to confirm the connection.</li>
+</ol>
+
+<h4>Codex CLI</h4>
+<ol>
+<li><p>Add the server to <code>~/.codex/config.toml</code>:</p>
+<pre><code>[mcp_servers.siteagent]
+url = "https://your-site.example/siteagent/mcp"
+</code></pre></li>
+<li>Run <code>codex mcp login siteagent</code> if Codex does not start sign-in on its own.</li>
+<li>Sign in to CMSMS in the browser, choose the duration and approve.</li>
+</ol>
+
+<h4>Command-line MCP clients</h4>
+<p>Any command-line client that supports remote HTTP MCP servers with OAuth can connect.</p>
+<ol>
+<li><p>Add the server to the client's MCP configuration file (global or per workspace). The file name and location depend on the client. Use the endpoint URL and leave out any <code>headers</code> entry so the client runs OAuth itself. A typical entry looks like this:</p>
+<pre><code>{
+  "mcpServers": {
+    "siteagent": {
+      "url": "https://your-site.example/siteagent/mcp"
+    }
+  }
+}
+</code></pre></li>
+<li>Restart the client. The server shows a status such as <code>auth-required</code> until you sign in. Start the client's authenticate or login action for the server.</li>
+<li>In the browser, sign in to CMSMS, choose the duration and approve. The server then shows as running with its tool count.</li>
+<li>Selected commands appear as tools. Names may use underscores, for example <code>mcheck_scan</code> for <code>mcheck-scan</code>.</li>
+</ol>
+
+<h4>OAuth requirements</h4>
+<ul>
+<li>SiteAgent supports dynamic client registration and PKCE (S256). The client must be a public client with no secret.</li>
+<li>The callback must be an <code>http</code> loopback address (<code>127.0.0.1</code> or <code>localhost</code>) whose path is <code>/callback</code> or <code>/oauth/callback</code>. The port may vary.</li>
+<li>The client must request no scope, and its resource must be the endpoint URL.</li>
+<li>Sign-in happens in a browser, so a client with no browser cannot get a token.</li>
+<li>A site address that only exists on your own machine, such as <code>.local</code>, cannot be reached by a cloud-hosted client.</li>
+</ul>
+
+<h4>Local sites</h4>
+<p>A local site that uses a self-signed or mkcert certificate must be trusted by the client's runtime. If a client cannot connect, install the certificate root in the system trust store, or point the client at the root file, for example with <code>SSL_CERT_FILE</code>. Connection problems show up in the client's MCP log.</p>
+
+<h3>Expiry and disconnect</h3>
+<p>Logging out of CMSMS leaves the connection active. Disconnect on the Connection tab to revoke it. Approving a new connection replaces that account's previous grant for this site. Start OAuth again if the grant expires.</p>
+
+<h3>Troubleshooting</h3>
+<ul>
+<li><strong>401:</strong> the client needs a valid grant. Sign in again.</li>
+<li><strong>403:</strong> check that the group has Use SiteAgent.</li>
+<li><strong><code>invalid_client_metadata</code>:</strong> the client registered a callback address SiteAgent does not accept. See the OAuth requirements above.</li>
+<li><strong><code>invalid_request</code>:</strong> the client sent a scope or the wrong resource.</li>
+<li><strong>A missing tool:</strong> check the selected commands, that the provider module is installed and active, and, for built-in tools, the connected user's CMSMS permissions.</li>
+<li><strong>Underscores:</strong> a client may show <code>mcheck_scan</code> where this page shows <code>mcheck-scan</code>. They are the same tool.</li>
+<li><strong>A command from another module is not listed:</strong> it may use cmscli features the PHP port does not provide.</li>
+<li><strong>The selection no longer matches the installed commands:</strong> open the MCP commands tab and save it again.</li>
+</ul>
+
+<h3>License</h3>
+<p>SiteAgent module and client code are distributed under the GNU General Public License, version 2 or later. See LICENSE for the full text.</p>

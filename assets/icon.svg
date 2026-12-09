@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="26" fill="#4b3fb0"/>
+  <path d="M40 30H30V90H40M80 30H90V90H80" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <polygon points="50,40 50,80 82,60" fill="#8ee6c3"/>
+</svg>
