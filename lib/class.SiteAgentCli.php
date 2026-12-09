@@ -187,7 +187,7 @@ final class SiteAgentCli
             return ['value'=>trim($text)];
         }
         if (in_array($name,['template-export','gcb-get'],true) &&
-            !CmsLayoutTemplate::user_can_edit($args['name'],$uid)) {
+            !check_permission($uid,'Modify Templates') && !CmsLayoutTemplate::user_can_edit($args['name'],$uid)) {
             throw new DomainException('Template unavailable');
         }
         if ($name === 'design-export' && !UserOperations::get_instance()->UserInGroup($uid,1)) {
