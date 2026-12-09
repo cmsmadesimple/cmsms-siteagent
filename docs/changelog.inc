@@ -1,3 +1,7 @@
+<h4>Version 0.3.2</h4>
+<ul>
+    <li>OAuth: the ChatGPT connector redirect address can now register and sign in, and the authorization response includes the issuer (iss) parameter, which the metadata now advertises.</li>
+</ul>
 <h4>Version 0.3.1</h4>
 <ul>
     <li>Fixed pages_delete. It was routed to the page rename path, reported success and left the page in place.</li>

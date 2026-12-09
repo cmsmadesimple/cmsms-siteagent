@@ -1,6 +1,6 @@
 # SiteAgent module reference
 
-Working notes for the SiteAgent CMSMS module (version 0.3.1, work in progress). Read this before changing the module.
+Working notes for the SiteAgent CMSMS module (version 0.3.2, work in progress). Read this before changing the module.
 
 Location: `modules/SiteAgent` on cmsmadesimple.local (Windows UNC `\\wsl.localhost\Ubuntu-24.04\home\pixelsolutions\sites\cmsmadesimple.local\modules\SiteAgent`, WSL `/home/pixelsolutions/sites/cmsmadesimple.local/modules/SiteAgent`). The module is NOT under git. Make a copy before large edits.
 
