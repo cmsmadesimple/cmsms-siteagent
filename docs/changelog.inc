@@ -1,3 +1,15 @@
+<h4>Version 0.3.0</h4>
+<ul>
+    <li>Commands from other installed, active modules are discovered automatically and listed under the module name. They stay off until an administrator ticks them, and the selection is checked on every call.</li>
+    <li>Command discovery and the cmscli built-in commands run through a bundled PHP port of the cmscli runtime, so the cmscli module is no longer needed.</li>
+    <li>Added the pages_delete tool. It needs the Remove Pages permission, refuses the default page and pages with children, and is off until selected.</li>
+    <li>Removed the cmscli content-* commands. The pages_* tools are the single set of page tools.</li>
+    <li>The commands tab has Select all, Select none, Select read-only and Default buttons, a two-column layout and a warning icon on destructive commands.</li>
+    <li>New installs switch on a default set of read-only commands.</li>
+    <li>Added OAuth sign-in for clients that use a localhost callback address.</li>
+    <li>Rewrote the help with setup steps for Codex and command-line clients.</li>
+    <li>Moved lib classes to the CMSMS class file naming so they load automatically, and log through audit().</li>
+</ul>
 <h4>Version 0.2.0</h4>
 <ul>
     <li>Added group permissions for OAuth access and command selection.</li>
