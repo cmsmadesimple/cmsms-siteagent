@@ -2,34 +2,19 @@
 <p>In CMSMS Group Permissions, grant <strong>Use SiteAgent</strong> to groups allowed to connect. Grant <strong>Manage SiteAgent Commands</strong> to groups responsible for the site-wide command selection. Assign both permissions when a group needs both roles. Review group assignments after upgrading from 0.1.0.</p>
 
 <h3>Choose commands</h3>
-<p>Open Site Admin &gt; Site Agent &gt; MCP commands, select commands by subject and save. Commands found in other installed, active modules are listed under the module name and stay off until you tick them. Your tick decides whether an agent can run such a command, and it is checked on every call. Built-in CMSCLI commands and page tools also require the connected account's current CMSMS permissions.</p>
+<p>Open Site Admin &gt; Site Agent &gt; MCP commands, select commands by subject and save. Commands found in other installed, active modules are listed under the module name and stay off until you tick them. Built-in commands and page tools also require the connected account's current CMSMS permissions.</p>
 
-<h3>How command discovery works</h3>
-<p>SiteAgent scans the installed, active modules that offer CLI commands (the <code>clicommands</code> capability) and reads each command's name, arguments and options from the command classes themselves. It uses a built-in PHP port of the cmscli command runtime, so the cmscli module and its phar are not needed for these commands.</p>
-<ul>
-<li>Each module appears under its own name. No module is treated specially.</li>
-<li>A module that is not installed or not active offers nothing.</li>
-<li>Commands that look destructive, such as names containing delete or remove, are marked in the list.</li>
-<li>Nothing is exposed until you select it. Saving an empty selection disables all tools.</li>
-<li>The built-in CMSCLI commands (maintenance, cache, configuration reads and similar) are included in SiteAgent, so the cmscli package is not needed. If cmscli is installed, SiteAgent uses its classes instead. Either way the same commands are listed, and each one still needs the connected account's CMSMS permissions.</li>
-</ul>
+<p>On a fresh install, SiteAgent selects the native tools available to the installing account except <code>pages_delete</code>. It also selects six built-in commands when available: <code>about</code>, <code>site-info</code>, <code>module-list</code>, <code>template-list</code>, <code>stylesheet-list</code> and <code>design-list</code>. Review this selection before connecting a client. Saving an empty selection disables all tools.</p>
+<p>SiteAgent includes its built-in commands. Installing CMSCLI is optional. Commands contributed by other modules appear under the module name. Enabling one allows connected SiteAgent users to call it. SiteAgent applies no additional per-command permission check for those commands.</p>
 
 <h3>Connect a client</h3>
 <p>Use the HTTPS endpoint shown on the Connection tab with Streamable HTTP and OAuth. Start authentication from the client, sign in to CMSMS, choose a duration in hours and approve. Then ask the client to list accessible pages. The sections below cover the common clients.</p>
 
-<h4>Codex app</h4>
-<p>Add SiteAgent as a custom MCP server.</p>
+<h4>ChatGPT or Codex</h4>
 <ol>
-<li>In Codex, open the MCP server settings and choose <strong>Add custom MCP server</strong>.</li>
-<li>Fill in the form:
-<ul>
-<li><strong>Name:</strong> <code>SiteAgent</code>. The icon and description are optional.</li>
-<li><strong>Connection:</strong> choose <strong>Server URL</strong> and enter the endpoint, for example <code>https://your-site.example/siteagent/mcp</code>. Use <strong>Tunnel</strong> only when the site is on a local machine that Codex cannot reach directly.</li>
-<li><strong>Authentication:</strong> keep <strong>OAuth</strong>. Leave <strong>Advanced OAuth settings</strong> unchanged so Codex registers itself and sends no scopes.</li>
-</ul></li>
-<li>Read the risk notice, tick <strong>I understand and want to continue</strong> and click <strong>Create as a plugin</strong>.</li>
-<li>Codex starts the sign-in and opens a browser. Sign in to CMSMS, choose the duration in hours and approve. Site Admin &gt; Site Agent then shows the connection and its expiry.</li>
-<li>Ask Codex to list the Site Agent tools or your pages to confirm the connection.</li>
+<li>Add a custom MCP server named <strong>SiteAgent</strong>. Paste the HTTPS address from the <strong>Connection</strong> tab and select <strong>OAuth</strong>.</li>
+<li>Start sign-in from the client. In the browser, sign in with your CMSMS account, choose the connection duration and approve access.</li>
+<li>With <code>pages_list</code> enabled, ask: <em>Use SiteAgent to list the pages I can access. Show me their titles in site order.</em></li>
 </ol>
 
 <h4>Codex CLI</h4>
@@ -43,7 +28,7 @@ url = "https://your-site.example/siteagent/mcp"
 </ol>
 
 <h4>Command-line MCP clients</h4>
-<p>Any command-line client that supports remote HTTP MCP servers with OAuth can connect.</p>
+<p>Use a command-line client that supports remote HTTP MCP servers and meets the OAuth requirements below.</p>
 <ol>
 <li><p>Add the server to the client's MCP configuration file (global or per workspace). The file name and location depend on the client. Use the endpoint URL and leave out any <code>headers</code> entry so the client runs OAuth itself. A typical entry looks like this:</p>
 <pre><code>{
@@ -56,13 +41,13 @@ url = "https://your-site.example/siteagent/mcp"
 </code></pre></li>
 <li>Restart the client. The server shows a status such as <code>auth-required</code> until you sign in. Start the client's authenticate or login action for the server.</li>
 <li>In the browser, sign in to CMSMS, choose the duration and approve. The server then shows as running with its tool count.</li>
-<li>Selected commands appear as tools. Names may use underscores, for example <code>mcheck_scan</code> for <code>mcheck-scan</code>.</li>
+<li>Ask the client to list the available tools for this connection.</li>
 </ol>
 
 <h4>OAuth requirements</h4>
 <ul>
 <li>SiteAgent supports dynamic client registration and PKCE (S256). The client must be a public client with no secret.</li>
-<li>The callback must be an <code>http</code> loopback address (<code>127.0.0.1</code> or <code>localhost</code>) whose path is <code>/callback</code> or <code>/oauth/callback</code>. The port may vary.</li>
+<li>For ChatGPT, SiteAgent accepts <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. Native clients use HTTP on <code>127.0.0.1</code> or <code>localhost</code> with an explicit port. The path is <code>/callback</code> or <code>/oauth/callback</code>, optionally followed by one path segment of 1 to 128 letters, digits, underscores or hyphens.</li>
 <li>The client must request no scope, and its resource must be the endpoint URL.</li>
 <li>Sign-in happens in a browser, so a client with no browser cannot get a token.</li>
 <li>A site address that only exists on your own machine, such as <code>.local</code>, cannot be reached by a cloud-hosted client.</li>
@@ -71,17 +56,31 @@ url = "https://your-site.example/siteagent/mcp"
 <h4>Local sites</h4>
 <p>A local site that uses a self-signed or mkcert certificate must be trusted by the client's runtime. If a client cannot connect, install the certificate root in the system trust store, or point the client at the root file, for example with <code>SSL_CERT_FILE</code>. Connection problems show up in the client's MCP log.</p>
 
+<h3>Try these requests in ChatGPT</h3>
+<p>Ask in your own words. The command names below are the tools to enable in <strong>Site Admin → Site Agent → MCP commands</strong>.</p>
+<p><strong>Get a second pair of eyes on a page</strong> (<code>pages_list</code>, <code>pages_read</code>)</p>
+<blockquote><p>Find our About page and read the introduction. What would a first-time visitor learn about us? Suggest a clearer opening paragraph here in chat so I can compare the two.</p></blockquote>
+<p><strong>Prepare a draft for review</strong> (<code>pages_create</code>)</p>
+<blockquote><p>Create a draft page called “Summer opening hours”. Use these hours in the body: Monday to Friday, 9 am to 5 pm. Keep the page inactive and hidden from menus. Tell me the page ID so I can review it in CMSMS.</p></blockquote>
+<p><strong>Help a new site maintainer get oriented</strong> (<code>site-info</code>, <code>module-list</code>)</p>
+<blockquote><p>Which version of CMS Made Simple are we running, and which modules are installed? Give me a short handover note with the version and module list.</p></blockquote>
+<h4>Things you can automate</h4>
+<p>Use these as task instructions in a client or scheduler that can call your SiteAgent connection during a scheduled run. The scheduler sets the timing. SiteAgent supplies the site data. Each run needs a valid connection, so renew access when the grant expires.</p>
+<p><strong>Monday content review</strong> (<code>pages_list</code>, <code>pages_read</code>)</p>
+<blockquote><p>Every Monday at 9 am, read our Home, Events, and Contact pages. Look for dates that have passed but are still described as upcoming. Give me the page title, the exact wording, and a suggested edit for each match. Keep the suggestions in the report. If you couldn’t read a page, name it so I can check it myself.</p></blockquote>
+<p><strong>Monthly CMS version check</strong> (<code>site-info</code>, <code>cmsms-latestversion</code>)</p>
+<blockquote><p>On the first working day of each month, compare our installed CMS Made Simple version with the latest release. Report both version numbers and tell me whether there’s a newer release to review.</p></blockquote>
+
 <h3>Expiry and disconnect</h3>
-<p>Logging out of CMSMS leaves the connection active. Disconnect on the Connection tab to revoke it. Approving a new connection replaces that account's previous grant for this site. Start OAuth again if the grant expires.</p>
+<p>Logging out of CMSMS leaves the connection active. Disconnect on the Connection tab to revoke it. Approving a new connection replaces that account's previous grant for this site. The default duration is 24 hours. Choose 1 to 720 hours when approving access. Start sign-in again if the grant expires.</p>
 
 <h3>Troubleshooting</h3>
 <ul>
 <li><strong>401:</strong> the client needs a valid grant. Sign in again.</li>
-<li><strong>403:</strong> check that the group has Use SiteAgent.</li>
+<li><strong>403:</strong> check that the account has Use SiteAgent. For a browser request, also check that the request origin matches the site.</li>
 <li><strong><code>invalid_client_metadata</code>:</strong> the client registered a callback address SiteAgent does not accept. See the OAuth requirements above.</li>
 <li><strong><code>invalid_request</code>:</strong> the client sent a scope or the wrong resource.</li>
 <li><strong>A missing tool:</strong> check the selected commands, that the provider module is installed and active, and, for built-in tools, the connected user's CMSMS permissions.</li>
-<li><strong>Underscores:</strong> a client may show <code>mcheck_scan</code> where this page shows <code>mcheck-scan</code>. They are the same tool.</li>
 <li><strong>A command from another module is not listed:</strong> it may use cmscli features the PHP port does not provide.</li>
 <li><strong>The selection no longer matches the installed commands:</strong> open the MCP commands tab and save it again.</li>
 </ul>
