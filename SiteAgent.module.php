@@ -17,7 +17,7 @@ class SiteAgent extends CMSModule
     public function GetDependencies() { return []; }
     public function LazyLoadAdmin() { return false; }
     public function LazyLoadFrontend() { return false; }
-    public function GetHelp() { $fn = __DIR__.'/help.html'; return is_file($fn) ? @file_get_contents($fn) : ''; }
+    public function GetHelp() { $fn = __DIR__.'/docs/help.html'; return is_file($fn) ? @file_get_contents($fn) : ''; }
     public function GetChangeLog() { $fn = __DIR__.'/docs/changelog.inc'; return is_file($fn) ? @file_get_contents($fn) : ''; }
     public function UninstallPreMessage() { return $this->Lang('ask_uninstall'); }
 

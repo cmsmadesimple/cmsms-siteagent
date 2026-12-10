@@ -3,3 +3,6 @@
 releases/
 tests/__pycache__/
 *.pyc
+.kiro/
+*:Zone.Identifier
+moduleinfo.ini
