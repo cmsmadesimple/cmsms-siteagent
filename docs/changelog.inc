@@ -1,3 +1,7 @@
+<h4>Version 0.3.3</h4>
+<ul>
+    <li>First release from the official CMS Made Simple SiteAgent repository. The release includes the installable module XML, ZIP and tar.gz packages.</li>
+</ul>
 <h4>Version 0.3.2</h4>
 <ul>
     <li>OAuth: the ChatGPT connector redirect address can now register and sign in, and the authorization response includes the issuer (iss) parameter, which the metadata now advertises.</li>
