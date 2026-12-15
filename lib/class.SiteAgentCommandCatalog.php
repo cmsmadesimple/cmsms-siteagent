@@ -91,14 +91,27 @@ final class SiteAgentCommandCatalog
                     $cmdName = $cmd->getName();
                     if (!is_string($cmdName) || !preg_match(self::NAME,$cmdName) || in_array($cmdName,$reserved,true) ||
                         isset($found[$cmdName]) || SiteAgentCli::layout($cmd)===null) continue;
+                    // LISE instances inherit the parent's CLI provider. Publish only its
+                    // instance-targeted operations here; global operations belong to LISE.
+                    if ($module instanceof LISEInstance && str_starts_with(get_class($cmd), 'LISE\\Commands\\')) {
+                        if (!$cmd->getOperand('instance')) continue;
+                        $alias = strtolower($name).'_'.$cmdName;
+                        if (strlen($alias)>64) $alias = substr($alias,0,47).'_'.substr(hash('sha256',$alias),0,16);
+                        $cmdName = $alias;
+                    }
                     $found[$cmdName] = $cmd;
                 }
                 foreach ($found as $cmdName=>$cmd) {
                     $row = self::describe($cmd);
+                    if ($cmdName !== $cmd->getName()) {
+                        $row['name'] = $cmdName;
+                        $row['description'] .= ' ('.$name.')';
+                        $row['operands'] = array_values(array_filter($row['operands'], static fn($op) => $op['name'] !== 'instance'));
+                    }
                     $row['exposed'] = !isset($claimed[$cmdName]);
                     $row['permission'] = '';
-                    $row['destructive'] = (bool)preg_match(self::DESTRUCTIVE,$cmdName);
-                    $row['readonly'] = self::readOnly($cmdName);
+                    $row['destructive'] = (bool)preg_match(self::DESTRUCTIVE,$cmd->getName());
+                    $row['readonly'] = self::readOnly($cmd->getName());
                     $row['source'] = $name;
                     if ($row['exposed']) {
                         $claimed[$cmdName] = $name;

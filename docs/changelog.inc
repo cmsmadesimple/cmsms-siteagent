@@ -1,3 +1,7 @@
+<h4>Version 0.3.4</h4>
+<ul>
+    <li>Select commands separately for each LISE instance. Each instance-specific command targets its own instance, and discovery no longer logs inherited LISE commands as duplicates.</li>
+</ul>
 <h4>Version 0.3.3</h4>
 <ul>
     <li>First release from the official CMS Made Simple SiteAgent repository. The release includes the installable module XML, ZIP and tar.gz packages.</li>

@@ -123,8 +123,13 @@ final class SiteAgentCli
                     // Discovered command: the administrator's selection is the only gate.
                     $layout=self::layout($cmd);
                     if ($layout===null || isset($entries[$name]) || isset($builtins[$name])) continue;
+                    $description=$cmd->getShortDescription() ?: $cmd->getDescription();
+                    if ($name !== $cmd->getName()) {
+                        unset($layout['instance']);
+                        $description .= ' ('.$module.')';
+                    }
                     $entries[$name]=['module'=>$module,'key'=>'run/'.$module.'/'.$name,'command'=>$cmd,
-                        'tool'=>['name'=>$name,'description'=>$cmd->getShortDescription() ?: $cmd->getDescription(),
+                        'tool'=>['name'=>$name,'description'=>$description,
                         'inputSchema'=>self::schemaFor($cmd,$layout)]];
                     continue;
                 }
@@ -282,6 +287,10 @@ final class SiteAgentCli
         if (!$cmd instanceof \CMSMS\CLI\GetOptExt\Command) throw new DomainException('Tool unavailable or permission denied');
         $layout=self::layout($cmd);
         if ($layout===null || !is_array($args)) throw new DomainException('Invalid arguments');
+        if ($name !== $cmd->getName()) {
+            if (array_key_exists('instance',$args)) throw new DomainException('Invalid arguments');
+            $args['instance']=$entry['module'];
+        }
         if (array_diff(array_keys($args),array_keys($layout))) throw new DomainException('Invalid arguments');
         foreach ($layout as $k=>$item) {
             if ($item['kind']==='operand' && $item['object']->isRequired() && !array_key_exists($k,$args)) throw new DomainException('Invalid arguments');
