@@ -108,6 +108,12 @@ final class SiteAgentPages
         $body = ['type'=>'string','maxLength'=>12000,'description'=>'Plain text for the default content block (content_en). HTML is escaped'];
         $blocks = ['type'=>'object','additionalProperties'=>['type'=>'string','maxLength'=>12000],
             'description'=>'Plain text values for the other content blocks of the page template, keyed by block id as returned by pages_read'];
+        $content = ['body_text'=>$body,'content_blocks'=>$blocks];
+        if (check_permission($this->uid,'Manage All Content')) {
+            $content['body_html'] = ['type'=>'string','maxLength'=>12000,'description'=>'HTML source for the default block. Preserve existing static Smarty embeds exactly.'];
+            $content['content_blocks_html'] = ['type'=>'object','additionalProperties'=>['type'=>'string','maxLength'=>12000],
+                'description'=>'HTML source keyed by template block id. Omit untouched blocks.'];
+        }
         $fields = $this->fieldSchema();
         $tools = [];
         $add = function ($name,$description,$properties,$required) use (&$tools) {
@@ -120,7 +126,7 @@ final class SiteAgentPages
         if ($this->canEdit()) {
             $add('pages_read','Read an editable standard page with all its fields, content blocks and revision',['id'=>$id],['id']);
             $add('pages_edit','Update any listed field of a page using the revision from pages_read. Send only the fields to change. Moving a page to the root is not supported.',
-                array_merge(['id'=>$id,'revision'=>['type'=>'string']],$fields,['body_text'=>$body,'content_blocks'=>$blocks]),['id','revision']);
+                array_merge(['id'=>$id,'revision'=>['type'=>'string']],$fields,$content),['id','revision']);
         }
         if ($this->canEdit() && check_permission($this->uid,'Remove Pages')) {
             $add('pages_delete','Permanently delete an editable standard page that has no child pages, using the revision from pages_read. The default page cannot be deleted.',
@@ -128,7 +134,7 @@ final class SiteAgentPages
         }
         if (check_permission($this->uid,'Add Pages')) {
             $add('pages_create','Create a standard page. It is inactive and hidden from menus unless active or show_in_menu is set. Omit parent_id for root if permitted.',
-                array_merge($fields,['body_text'=>$body,'content_blocks'=>$blocks]),['title','alias']);
+                array_merge($fields,$content),['title','alias']);
         }
         return $tools;
     }
@@ -202,6 +208,20 @@ final class SiteAgentPages
     private function escapeBody($text)
     {
         return strtr(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),['{'=>'&#123;','}'=>'&#125;']);
+    }
+
+    private function checkedHtml($html, $existing)
+    {
+        if (!check_permission($this->uid,'Manage All Content')) throw new DomainException('HTML editing requires Manage All Content');
+        // Only retain static CMS embed directives already present in this block.
+        $include = '~\{(?:include\s+file=(["\x27])[A-Za-z0-9_./:-]+\1|cms_module(?:\s+[a-zA-Z_]+=(["\x27])[a-zA-Z0-9_-]+\2)+|ldelim|rdelim)\s*\}~';
+        preg_match_all($include,$existing,$old);
+        preg_match_all($include,$html,$new);
+        foreach (array_count_values($new[0]) as $tag=>$count) {
+            if ($count > (array_count_values($old[0])[$tag] ?? 0)) throw new DomainException('New template directives are not permitted');
+        }
+        if (preg_match('/[{}]|\x00|<\?/i',preg_replace($include,'',$html))) throw new DomainException('Unsupported template syntax in HTML');
+        return $html;
     }
 
     private function checkValue($key,$value)
@@ -352,6 +372,13 @@ final class SiteAgentPages
                         if (!in_array($block,$known,true)) throw new DomainException('Unknown content block '.$block);
                         $blockValues[$block]=$this->escapeBody($text);
                     }
+                }
+                $htmlBlocks=$args['content_blocks_html'] ?? [];
+                if (isset($args['body_html'])) $htmlBlocks['content_en']=$args['body_html'];
+                foreach ($htmlBlocks as $block=>$html) {
+                    if (isset($blockValues[$block])) throw new DomainException('Choose one format per block');
+                    if (!in_array($block,$this->blockIds($page),true)) throw new DomainException('Unknown content block '.$block);
+                    $blockValues[$block]=$this->checkedHtml($html,(string)$page->GetPropertyValue($block));
                 }
                 $page->FillParams($params,$editing);
                 foreach ($blockValues as $block=>$text) $page->SetPropertyValue($block,$text);

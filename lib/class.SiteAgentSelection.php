@@ -12,6 +12,7 @@ final class SiteAgentSelection
     /** True for the keys that are ticked by default: every native tool and the core default commands. Used by the Default button. */
     public static function isDefault($key)
     {
+        if ($key==='tool/media_upload_image') return false;
         if (strpos($key,'tool/') === 0) return !self::destructiveTool($key);
         foreach (self::DEFAULT_COMMANDS as $name) {
             if ($key === 'run/CMSCLI/'.$name) return true;
@@ -24,7 +25,7 @@ final class SiteAgentSelection
     {
         $keys = [];
         foreach ((new SiteAgentTools($uid))->available() as $tool) {
-            if (!self::destructiveTool('tool/'.$tool['name'])) $keys[] = 'tool/'.$tool['name'];
+            if (self::isDefault('tool/'.$tool['name'])) $keys[] = 'tool/'.$tool['name'];
         }
         foreach (SiteAgentCommandCatalog::read()['modules'] as $module=>$commands) {
             if ($module !== 'CMSCLI') continue;
@@ -45,7 +46,7 @@ final class SiteAgentSelection
     public static function enabled($key,$saved)
     {
         // Until an administrator saves a selection, destructive native tools stay off.
-        if ($saved === null) return !self::destructiveTool($key);
+        if ($saved === null) return $key!=='tool/media_upload_image' && !self::destructiveTool($key);
         return in_array($key,$saved,true);
     }
 

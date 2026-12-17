@@ -5,6 +5,7 @@ $_SERVER['HTTP_HOST']='cmsmadesimple.local';
 $_SERVER['REQUEST_URI']='/';
 require 'lib/include.php';
 if (cmsms()->GetConfig()['root_url'] !== 'https://cmsmadesimple.local') exit(1);
+ModuleOperations::get_instance()->get_module_instance('SiteAgent','',true);
 $name=$argv[2] ?? '';
 if (!preg_match('/^sa_test_[a-f0-9]{12}$/D',$name)) exit(1);
 $db=cmsms()->GetDb();
@@ -49,6 +50,38 @@ if ($argv[1]==='selection-backup' && $user) {
     $cat=$db->GetOne('SELECT MIN(news_category_id) FROM '.$p.'module_news_categories WHERE news_category_id>?',[0]);
     if (!$db->Execute('INSERT INTO '.$p.'module_news (news_id,news_category_id,news_title,news_data,status,news_date,create_date,modified_date,author_id,searchable) VALUES (?,?,?,?,\'draft\',NOW(),NOW(),NOW(),?,0)',[$id,$cat,$name,$name,$user->id])) exit(1);
     echo json_encode(['password'=>$password,'page'=>(int)$page->Id(),'news'=>(int)$id]);
+} elseif ($argv[1]==='media-version' && $user) {
+    $old=$db->GetOne('SELECT version FROM '.$p.'modules WHERE module_name=?',['SiteAgent']);
+    $db->Execute('UPDATE '.$p.'modules SET version=? WHERE module_name=?',[cms_utils::get_module('SiteAgent')->GetVersion(),'SiteAgent']);
+    \CMSMS\internal\global_cache::clear('modules');
+    echo $old;
+} elseif ($argv[1]==='restore-version' && $user) {
+    $db->Execute('UPDATE '.$p.'modules SET version=? WHERE module_name=?',[stream_get_contents(STDIN),'SiteAgent']);
+    \CMSMS\internal\global_cache::clear('modules');
+} elseif ($argv[1]==='media-setup' && $user) {
+    $tid=$db->GetOne('SELECT template_id FROM '.$p.'content WHERE default_content=1');
+    $tpl=new CmsLayoutTemplate();
+    $tpl->set_name($name);
+    $tpl->set_type(CmsLayoutTemplate::load($tid)->get_type_id());
+    $tpl->set_owner($user->id);
+    $tpl->set_content('{content}{content block="sidebar"}{content block="footer"}');
+    $tpl->save();
+    $id=$db->GetOne('SELECT content_id FROM '.$p.'content WHERE content_alias=?',[$name]);
+    $page=$ops->LoadContentFromId($id);
+    $page->SetTemplateId($tpl->get_id());
+    $page->SetPropertyValue('content_en',"<p>Old copy</p><form data-id='upload'>{cms_module module='Pixelion' action='upload'}</form>");
+    $page->SetPropertyValue('sidebar','<b>Sidebar</b>');
+    $page->SetPropertyValue('footer','<em>Footer</em>');
+    $page->Save();
+    $token=bin2hex(random_bytes(32));
+    cms_userprefs::set_for_user($user->id,'siteagent_grant',(time()+300).':'.hash('sha256',$user->id.'.'.$token).':v2');
+    cms_utils::get_module('SiteAgent')->SetPreference(SiteAgentSelection::PREF,json_encode(['tool/pages_read','tool/pages_edit','tool/pages_create','tool/media_upload_image']));
+    echo $user->id.'.'.$token;
+} elseif ($argv[1]==='media-grant' && $user) {
+    $group=Group::load($db->GetOne('SELECT group_id FROM '.$p.'groups WHERE group_name=?',[$name]));
+    $group->GrantPermission('Manage All Content');
+    $group->GrantPermission('Use FileManager Advanced');
+    $group->GrantPermission('Add Pages');
 } elseif ($argv[1]==='grant-create' && $user) {
     $gid=$db->GetOne('SELECT group_id FROM '.$p.'groups WHERE group_name=?',[$name]);
     Group::load($gid)->GrantPermission('Add Pages');
@@ -71,6 +104,8 @@ if ($argv[1]==='selection-backup' && $user) {
     if ($child) $ops->LoadContentFromId($child)->Delete();
     $id=$db->GetOne('SELECT content_id FROM '.$p.'content WHERE owner_id=? AND content_alias=?',[$user->id,$name]);
     if ($id) $ops->LoadContentFromId($id)->Delete();
+    try { $testTemplate=CmsLayoutTemplate::load($name); } catch (CmsException $e) { $testTemplate=null; }
+    if ($testTemplate && $testTemplate->get_owner_id()==$user->id) $testTemplate->delete();
     $db->Execute('DELETE FROM '.$p.'module_news WHERE author_id=? AND news_data=? AND status=\'draft\'',[$user->id,$name]);
     $gid=$db->GetOne('SELECT group_id FROM '.$p.'groups WHERE group_name=?',[$name]);
     if ($gid) Group::load($gid)->Delete();

@@ -1,3 +1,8 @@
+<h4>Version 0.4.0</h4>
+<ul>
+    <li>Trusted editors can create and edit HTML in the default and named page content blocks while preserving existing static CMS module embeds and template includes.</li>
+    <li>Added an optional image upload tool for JPEG and PNG files. It requires the Use FileManager Advanced permission and explicit selection in SiteAgent.</li>
+</ul>
 <h4>Version 0.3.4</h4>
 <ul>
     <li>Select commands separately for each LISE instance. Each instance-specific command targets its own instance, and discovery no longer logs inherited LISE commands as duplicates.</li>
