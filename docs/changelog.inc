@@ -1,3 +1,8 @@
+<h4>Version 0.4.1</h4>
+<ul>
+    <li>SiteAgent now passes the authenticated CMSMS user ID to module commands that support setAuthenticatedUserId().</li>
+    <li>Compatible modules such as News can enforce the connected user's permissions and record the correct author when creating articles.</li>
+</ul>
 <h4>Version 0.4.0</h4>
 <ul>
     <li>Trusted editors can create and edit HTML in the default and named page content blocks while preserving existing static CMS module embeds and template includes.</li>
