@@ -120,7 +120,7 @@ final class SiteAgentCli
             foreach ($commands as $name=>$cmd) {
                 if (!in_array('run/'.$module.'/'.$name,$saved,true)) continue;
                 if ($module!=='CMSCLI') {
-                    // Discovered command: the administrator's selection is the only gate.
+                    // Discovered command: the module can enforce additional permissions in handle().
                     $layout=self::layout($cmd);
                     if ($layout===null || isset($entries[$name]) || isset($builtins[$name])) continue;
                     $description=$cmd->getShortDescription() ?: $cmd->getDescription();
@@ -337,6 +337,9 @@ final class SiteAgentCli
         }
         ob_start();
         try {
+            if (method_exists($cmd, 'setAuthenticatedUserId') && is_callable([$cmd, 'setAuthenticatedUserId'])) {
+                $cmd->setAuthenticatedUserId((int) $uid);
+            }
             $cmd->handle();
             $output=ob_get_contents();
         } catch (RuntimeException $e) {

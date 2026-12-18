@@ -4,6 +4,14 @@ This list shows every native tool and every CMSCLI built-in command that SiteAge
 
 Permission is the CMSMS permission that the connected user must hold to run a CMSCLI built-in. Native tools always use the connected user's permissions.
 
+## Authenticated commands for module developers
+
+A discovered command may implement `public function setAuthenticatedUserId(int $uid): void`. SiteAgent verifies the bearer grant, checks `Use SiteAgent` and the administrator's command selection, then parses the arguments. Immediately before calling `handle()`, it passes the verified CMSMS account ID to this setter.
+
+Keep the ID on the command instance for one invocation. Consume and clear it in `handle()` and check module permissions before reading or changing data. Throw a `DomainException` with a user-safe message to return an MCP tool error. Use the ID for attribution on creation and preserve the original author on edits.
+
+Never take the authenticated identity from a tool argument, a browser session or a default administrator ID. Reject a missing identity for remote operations. Direct CMSCLI runs use the module's own CLI policy. Commands without the setter continue to receive the usual `handle()` call.
+
 ## Native tools
 
 Available native tools are selected on a new install except for `pages_delete`, which an administrator must enable. The tool list depends on the permissions of the user who installs the module.
